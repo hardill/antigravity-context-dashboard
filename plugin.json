@@ -1,12 +1,12 @@
 {
   "name": "context-dashboard",
   "displayName": "Context Dashboard",
-  "version": "1.0.0",
-  "description": "Read-only Antigravity sidecar dashboard for real-time context window usage, generation speed, model quotas, and historical token heatmaps.",
+  "version": "2.0.0",
+  "description": "Pure read-only Antigravity sidecar dashboard for context breakdown, generation speed, USD cost estimation, cache-drop anomaly detection, 53-week token heatmaps, project/model analytics, full-text transcript search, subagent stats, and local branch snapshot export.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "打开上下文与 Token 监控面板",
-    "分析当前对话的上下文占用、压缩阈值和缓存命中率",
-    "查看当前所有模型的剩余配额和最近 Token 消耗趋势"
+    "分析当前对话的上下文构成、USD 估算费用与掉缓存异常",
+    "查看近 53 周 Token 热力图、项目分布与历史对话全文检索"
   ]
 }

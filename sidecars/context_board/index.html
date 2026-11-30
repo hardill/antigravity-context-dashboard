@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Context Dashboard</title>
   <script src="/preload.js"></script>
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=4">
 </head>
 <body>
   <div class="shell">
@@ -34,7 +34,8 @@
       <nav id="tabs-nav" class="tabs" role="tablist">
         <button class="tab active" data-tab="context" role="tab" aria-selected="true" type="button">上下文</button>
         <button class="tab" data-tab="quotas" role="tab" aria-selected="false" type="button">模型配额</button>
-        <button class="tab" data-tab="history" role="tab" aria-selected="false" type="button">Token 历史</button>
+        <button class="tab" data-tab="history" role="tab" aria-selected="false" type="button">用量看板</button>
+        <button class="tab" data-tab="search" role="tab" aria-selected="false" type="button">全文检索</button>
       </nav>
     </header>
 
@@ -48,7 +49,10 @@
           <div class="card">
             <div class="card-head">
               <span class="card-title">上下文窗口占用</span>
-              <span id="compress-badge" class="badge badge-warn hidden">🗜 检测到压缩</span>
+              <div class="head-badges">
+                <span id="cache-window-badge" class="badge badge-info hidden" title="本地估算缓存热窗"></span>
+                <span id="compress-badge" class="badge badge-warn hidden">🗜 检测到压缩</span>
+              </div>
             </div>
 
             <div class="meter-block">
@@ -70,11 +74,29 @@
                 <div id="model-ctx-bar" class="progress-fill fill-subtle" style="width:0%"></div>
               </div>
             </div>
+
+            <div id="breakdown-section" class="breakdown-section hidden">
+              <div class="meter-label-row">
+                <span>上下文构成 (估算)</span>
+                <span id="breakdown-total" class="mono muted"></span>
+              </div>
+              <div id="breakdown-bar" class="stacked-bar"></div>
+              <div id="breakdown-legend" class="breakdown-legend"></div>
+            </div>
+
+            <div id="snapshot-export-row" class="snapshot-export-row hidden">
+              <select id="snapshot-turn-select" class="conv-select snapshot-select" aria-label="选择导出截止轮次"></select>
+              <button id="snapshot-export-btn" class="icon-btn" type="button">导出分支快照</button>
+            </div>
+            <div id="snapshot-export-status" class="snapshot-status hidden"></div>
           </div>
 
           <div class="kpi-grid">
             <div class="kpi-card">
-              <div class="kpi-label">本轮新输入 / 缓存</div>
+              <div class="kpi-head">
+                <span class="kpi-label">本轮新输入 / 缓存</span>
+                <span id="kpi-anomaly-badge" class="badge badge-danger hidden"></span>
+              </div>
               <div id="kpi-input" class="kpi-value mono">—</div>
               <div id="kpi-cache-rate" class="kpi-sub">命中率 —</div>
             </div>
@@ -89,10 +111,26 @@
               <div id="kpi-calls" class="kpi-sub">— 次调用</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">思考 / 文本输出</div>
-              <div id="kpi-output-split" class="kpi-value mono">—</div>
-              <div id="kpi-avg-speed" class="kpi-sub">均速 —</div>
+              <div class="kpi-label">估算费用 (USD)</div>
+              <div id="kpi-cost" class="kpi-value mono">—</div>
+              <div id="kpi-cost-saved" class="kpi-sub">缓存节省 —</div>
             </div>
+          </div>
+
+          <div id="sparkline-card" class="card hidden">
+            <div class="card-head">
+              <span class="card-title">近期吞吐趋势 (tok/s)</span>
+              <span id="sparkline-meta" class="muted mono"></span>
+            </div>
+            <div id="sparkline-wrap" class="sparkline-wrap"></div>
+          </div>
+
+          <div id="subagents-card" class="card hidden">
+            <div class="card-head">
+              <span class="card-title">子智能体统计</span>
+              <span id="subagents-summary" class="muted mono"></span>
+            </div>
+            <div id="subagents-list" class="turns-list"></div>
           </div>
 
           <div class="card">
@@ -114,39 +152,121 @@
         <div id="quotas-list" class="quotas-list"></div>
       </section>
 
-      <!-- Tab 3: Token 历史 -->
+      <!-- Tab 3: 用量看板 -->
       <section id="panel-history" class="panel">
+        <div class="toolbar-row">
+          <select id="hist-range-select" class="conv-select toolbar-select" aria-label="时间范围">
+            <option value="today">今日</option>
+            <option value="24h">近 24 小时</option>
+            <option value="week">本周</option>
+            <option value="month">本月</option>
+            <option value="30d">近 30 天</option>
+            <option value="all" selected>全部历史</option>
+          </select>
+          <div class="seg-group" role="group" aria-label="计价模式">
+            <button id="price-mode-promo" class="seg-btn active" type="button" data-mode="promo">当前价</button>
+            <button id="price-mode-standard" class="seg-btn" type="button" data-mode="standard">标准价</button>
+          </div>
+          <button id="hist-refresh-btn" class="icon-btn" type="button" title="重新扫描本地记录">↻ 扫描</button>
+        </div>
+
         <div class="kpi-grid">
           <div class="kpi-card">
-            <div class="kpi-label">本地累计总用量</div>
+            <div class="kpi-label">累计总用量</div>
             <div id="hist-total" class="kpi-value mono">—</div>
             <div id="hist-convs" class="kpi-sub">— 个会话</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">估算费用 (USD)</div>
+            <div id="hist-cost" class="kpi-value mono">—</div>
+            <div id="hist-cost-saved" class="kpi-sub">缓存节省 —</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">总缓存命中率</div>
             <div id="hist-cache" class="kpi-value mono">—</div>
             <div id="hist-sources" class="kpi-sub">Desktop + CLI</div>
           </div>
+          <div id="hist-anomaly-card" class="kpi-card clickable" title="点击筛选掉缓存异常请求">
+            <div class="kpi-label">掉缓存异常 / 错误</div>
+            <div id="hist-anomalies" class="kpi-value mono">—</div>
+            <div id="hist-errors" class="kpi-sub">— 次错误</div>
+          </div>
         </div>
 
         <div class="card">
           <div class="card-head">
-            <span class="card-title">近 12 周 Token 活跃热力图</span>
-            <button id="hist-refresh-btn" class="text-btn" type="button">重新扫描</button>
+            <span id="heatmap-title" class="card-title">近 53 周 Token 活跃热力图</span>
+            <div class="seg-group">
+              <button id="heatmap-12w-btn" class="seg-btn" type="button" data-weeks="12">12周</button>
+              <button id="heatmap-53w-btn" class="seg-btn active" type="button" data-weeks="53">53周</button>
+            </div>
           </div>
-          <div id="heatmap-grid" class="heatmap-grid"></div>
-          <div id="heatmap-tip" class="heatmap-tip muted">悬停格子查看单日 Token 详情</div>
+          <div id="heatmap-scroll" class="heatmap-scroll">
+            <div id="heatmap-grid" class="heatmap-grid"></div>
+          </div>
+          <div id="heatmap-tip" class="heatmap-tip muted">悬停格子查看单日 Token、费用与异常详情</div>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <span class="card-title">来源与模型分布</span>
+          <div class="subtabs-row">
+            <div class="seg-group">
+              <button class="seg-btn active" type="button" data-hist-subtab="models">模型分布</button>
+              <button class="seg-btn" type="button" data-hist-subtab="projects">项目分布</button>
+              <button class="seg-btn" type="button" data-hist-subtab="requests">请求明细</button>
+            </div>
+            <span id="hist-subtab-meta" class="muted mono"></span>
           </div>
-          <div id="history-breakdown" class="breakdown-list"></div>
+
+          <div id="hist-sub-models" class="hist-subpanel active">
+            <div id="history-breakdown" class="breakdown-list"></div>
+          </div>
+
+          <div id="hist-sub-projects" class="hist-subpanel">
+            <div id="projects-breakdown" class="breakdown-list"></div>
+          </div>
+
+          <div id="hist-sub-requests" class="hist-subpanel">
+            <div class="req-filters">
+              <select id="req-model-filter" class="conv-select" aria-label="按模型筛选">
+                <option value="">全部模型</option>
+              </select>
+              <select id="req-status-filter" class="conv-select" aria-label="按状态筛选">
+                <option value="">全部状态</option>
+                <option value="success">成功</option>
+                <option value="error">错误</option>
+              </select>
+              <label class="chk-label">
+                <input id="req-anomaly-only" type="checkbox">
+                <span>仅看掉缓存</span>
+              </label>
+            </div>
+            <div id="requests-list" class="breakdown-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 全文检索 -->
+      <section id="panel-search" class="panel">
+        <div class="card">
+          <div class="search-bar">
+            <input id="search-input" class="search-input" type="search" placeholder="搜索历史对话正文、代码块或命令（至少 2 个字符）">
+            <button id="search-btn" class="icon-btn" type="button">搜索</button>
+          </div>
+          <div class="search-scope-row">
+            <div class="seg-group" role="group" aria-label="检索范围">
+              <button class="seg-btn active" type="button" data-search-scope="all">全部</button>
+              <button class="seg-btn" type="button" data-search-scope="text">仅正文</button>
+              <button class="seg-btn" type="button" data-search-scope="code">代码与命令</button>
+            </div>
+            <span id="search-meta" class="muted mono"></span>
+          </div>
+        </div>
+        <div id="search-results" class="breakdown-list">
+          <div class="empty-state">输入关键词搜索本地 Desktop / CLI 会话记录</div>
         </div>
       </section>
     </main>
   </div>
-  <script src="/app.js?v=3"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>
