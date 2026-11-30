@@ -37,8 +37,8 @@
 ### 3. 模型配额面板
 ![模型配额面板](docs/images/02-quota-tab.png)
 
-### 4. Token 历史热力图
-![Token 历史热力图](docs/images/03-history-tab.png)
+### 4. 用量看板与 53 周热力图
+![用量看板与 53 周热力图](docs/images/03-history-tab.png)
 
 ---
 
