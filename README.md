@@ -116,5 +116,5 @@ antigravity-context-dashboard/
 
 ## 致谢与协议
 
-- **开源协议**：[MIT License](LICENSE)
+- **开源协议**：[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（`LicenseRef-MITNC-1.0`）
 - **参考致谢**：v2.0.0 中的本地 SQLite 解析、掉缓存异常检测、离线 USD 定价口径、全文检索与分支快照格式等无风险纯本地分析能力，参考并适配自开源项目 [WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools)（MIT License）。

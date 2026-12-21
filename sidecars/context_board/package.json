@@ -2,5 +2,6 @@
   "name": "context_board",
   "version": "1.0.0",
   "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Read-only Antigravity context & token dashboard sidecar"
 }
